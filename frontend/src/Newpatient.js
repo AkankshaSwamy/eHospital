@@ -30,7 +30,7 @@ const NewPatient = () => {
             if (response.status === 200) {
                 localStorage.setItem('currentPatientId', patientInfo.p_id);
                 alert("Patient Information Saved Successfully!");
-                navigate('/triage-form');
+                navigate('/triage-form/');
                 setPatientInfo({ name: '', p_id:'', health_card: '', notes: '' });
             }
         } catch (error) {

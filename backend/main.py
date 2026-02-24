@@ -1,7 +1,7 @@
 from fastapi import FastAPI, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-from typing import List
+from typing import List, Union
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 import database  
@@ -13,7 +13,9 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "http://localhost:3000",
-        "http://127.0.0.1:3000"
+        "http://127.0.0.1:3000",
+        "http://3.142.37.67:3000",
+        "*"
     ],
     allow_credentials=True,
     allow_methods=["*"],
@@ -134,7 +136,7 @@ class TriageSchema(BaseModel):
     pain_pattern: str
     modifying_factors: str
     red_flag_symptoms: List[str] 
-    cns_speech_clarity: str
+    cns_speech_clarity: Union[str, List[str]]
     fever_infection: List[str]
     respiratory_sob_status: str
     cough_type: str
@@ -166,7 +168,7 @@ async def save_triage(data: TriageSchema):
             "so": data.symptom_onset, "ps": data.Pain_assessment_pain_scale,
             "pp": data.pain_pattern, "mf": data.modifying_factors,
             "rf": ", ".join(data.red_flag_symptoms) if data.red_flag_symptoms else "", 
-            "csc": data.cns_speech_clarity, 
+            "csc": ", ".join(data.cns_speech_clarity) if isinstance(data.cns_speech_clarity, list) else data.cns_speech_clarity, 
             "fi": ", ".join(data.fever_infection) if data.fever_infection else "", 
             "rss": data.respiratory_sob_status, 
             "ct": data.cough_type,
@@ -179,5 +181,87 @@ async def save_triage(data: TriageSchema):
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        db.close()
+
+
+@app.get("/clinical/{p_id}")
+async def get_patient_summary(p_id: str):
+    db = database.SessionLocal()
+    try:
+        # 1. Direct SQL Select for Patient Name
+        patient_query = text("SELECT name, notes FROM patients WHERE p_id = :p_id")
+        patient = db.execute(patient_query, {"p_id": p_id}).fetchone()
+
+        # 2. Direct SQL Select for Triage Details (Latest record)
+        triage_query = text("SELECT * FROM triage_a WHERE p_id = :p_id ORDER BY id DESC LIMIT 1")
+        triage = db.execute(triage_query, {"p_id": p_id}).fetchone()
+
+        if not triage:
+            raise HTTPException(status_code=404, detail="Triage data not found")
+        
+        
+        # 3. Map the Row object to JSON keys for React
+        return {
+            "name": patient.name if patient else "Unknown",
+            "notes": patient.notes if patient else "",
+            "age": triage.age, 
+            "arrival_time": triage.arrival_time,
+            "chief_complaint": triage.presenting_complaint_Main_Concern, 
+            "location": triage.symptom_location, 
+            "onset": triage.symptom_onset,
+            "pain_scale": triage.Pain_assessment_pain_scale,
+            "pattern": triage.pain_pattern, 
+            "modifying_factors": triage.modifying_factors,
+            "neurologic": triage.cns_speech_clarity,
+            "cough": triage.cough_type,
+            "fever": triage.fever_infection,
+            "respiratory": triage.respiratory_sob_status,
+            "red_flags": triage.red_flag_symptoms,
+            "cardiovascular": triage.cardiovascular,
+            "medications": triage.medications_allergies,
+            "history":triage.medical_history,
+            "urgency": "HIGH" if triage.Pain_assessment_pain_scale >= 7 else "LOW" if triage.Pain_assessment_pain_scale <= 3 else 
+        "MEDIUM"
+        }
+    except Exception as e:
+        print(f"Error fetching summary: {e}")
+        raise HTTPException(status_code=500, detail="Database fetch failed")
+    finally:
+        db.close()
+
+@app.get("/patient-history")
+async def get_patient_history():
+    db = database.SessionLocal()
+    try:
+        query = text("""
+            SELECT 
+                patient_id, urgency_level, arrival_mode, assessment_start_ts, 
+                lab_required, imaging_required, bed_assigned_type, 
+                admit_decision, discharge_ts 
+            FROM patient_history 
+            ORDER BY id DESC
+            LIMIT 10
+        """)
+        result = db.execute(query).fetchall()
+        
+        # Convert row objects to a list of dictionaries for JSON response
+        history_list = []
+        for row in result:
+            history_list.append({
+                "patient_id": row.patient_id,
+                "urgency_level": row.urgency_level,
+                "arrival_mode": row.arrival_mode,
+                "assessment_start_ts": row.assessment_start_ts,
+                "lab_required": row.lab_required,
+                "imaging_required": row.imaging_required,
+                "bed_assigned_type": row.bed_assigned_type,
+                "admit_decision": row.admit_decision,
+                "discharge_ts": row.discharge_ts
+            })
+        return history_list
+    except Exception as e:
+        print(f"Error: {e}")
+        raise HTTPException(status_code=500, detail="Failed to fetch history")
     finally:
         db.close()

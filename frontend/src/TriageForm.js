@@ -71,8 +71,9 @@ const TriageForm = () => {
             const result = await response.json();
             if (response.ok) {
             alert("Success: " + result.message);
+            const patientId = formData.p_id;
             localStorage.removeItem('currentPatientId');
-            navigate('/dashboard');
+            navigate(`/clinical/${patientId}`);
         } else {
             
             alert("Submission Failed: " + JSON.stringify(result.detail));
@@ -126,7 +127,7 @@ const TriageForm = () => {
                                 <p className="triage-sub">Main concern / reason for visit</p>
                                 <div className="triage-grid-2">
                                     <label className="option-box"><input type="radio" name="presenting_complaint_Main_Concern" value="Pain" onChange={handleChange} /> Pain</label>
-                                    <label className="option-box"><input type="radio" name="presenting_complaint_Main_Concern" value="Braething difficulty" onChange={handleChange}/> Breathing difficulty</label>
+                                    <label className="option-box"><input type="radio" name="presenting_complaint_Main_Concern" value="Breathing difficulty" onChange={handleChange}/> Breathing difficulty</label>
                                     <label className="option-box"><input type="radio" name="presenting_complaint_Main_Concern" value="Injury" onChange={handleChange}/> Injury</label>
                                     <label className="option-box"><input type="radio" name="presenting_complaint_Main_Concern" value="Infection" onChange={handleChange}/> Infection</label>
                                     <label className="option-box"><input type="radio" name="presenting_complaint_Main_Concern" value="Mental Health" onChange={handleChange}/> Mental Health</label>
@@ -209,8 +210,11 @@ const TriageForm = () => {
                                     <label className="option-box"><input type="radio" name="cns_speech_clarity" value="Slurred" onChange={handleChange} /> Slurred</label>
                                 </div>
                                 <div className="triage-stack" style={{ marginTop: '10px' }}>
+                                    <label className="option-box"><input type="checkbox" checked={formData.cns_speech_clarity.includes("Confusion")} onChange={() => handleCheckboxChange("cns_speech_clarity", "Confusion")}/> Confusion</label>
                                     <label className="option-box"><input type="checkbox" checked={formData.cns_speech_clarity.includes("Disorientation")} onChange={() => handleCheckboxChange("cns_speech_clarity", "Disorientation")}/> Disorientation</label>
                                     <label className="option-box"><input type="checkbox" checked={formData.cns_speech_clarity.includes("Weakness")} onChange={() => handleCheckboxChange("cns_speech_clarity", "Weakness")}/> Weakness</label>
+                                    <label className="option-box"><input type="checkbox" checked={formData.cns_speech_clarity.includes("Numbness")} onChange={() => handleCheckboxChange("cns_speech_clarity", "Numbness")}/> Numbness</label>
+                                    <label className="option-box"><input type="checkbox" checked={formData.cns_speech_clarity.includes("Facial Drop")} onChange={() => handleCheckboxChange("cns_speech_clarity", "Facial Drop")}/> Facial Drop</label>
                                 </div>
                             </div>
 
@@ -218,7 +222,8 @@ const TriageForm = () => {
                                 <h4 style={{ color: '#5E72E4' }}>💊 Fever and Infection</h4>
                                 <div className="triage-stack" style={{ marginTop: '10px' }}>
                                     <label className="option-box"><input type="checkbox" checked={formData.fever_infection.includes("Fever")} onChange={() => handleCheckboxChange("fever_infection", "Fever")}/> Fever</label>
-                                    <label className="option-box"><input type="checkbox" checked={formData.fever_infection.includes("nausea")} onChange={() => handleCheckboxChange("fever_infection", "nausea")}/> Nausea</label>
+                                    <label className="option-box"><input type="checkbox" checked={formData.fever_infection.includes("Nausea")} onChange={() => handleCheckboxChange("fever_infection", "Nausea")}/> Nausea</label>
+                                    <label className="option-box"><input type="checkbox" checked={formData.fever_infection.includes("Diarrhea")} onChange={() => handleCheckboxChange("fever_infection", "Diarrhea")}/> Diarrhea</label>
                                     <label className="option-box"><input type="checkbox" checked={formData.fever_infection.includes("Recent Sick Contact")} onChange={() => handleCheckboxChange("fever_infection", "Recent Sick Contact")}/> Recent Sick Contact</label>
                                 </div>
                             </div>
@@ -256,6 +261,7 @@ const TriageForm = () => {
                                     <label className="option-box"><input type="checkbox" checked={formData.medical_history.includes("Chronic conditions")} onChange={() => handleCheckboxChange("medical_history", "Chronic conditions")}/> Chronic conditions</label>
                                     <label className="option-box"><input type="checkbox" checked={formData.medical_history.includes("Recent hospitalization")} onChange={() => handleCheckboxChange("medical_history", "Recent hospitalization")}/> Recent hospitalization</label>
                                     <label className="option-box"><input type="checkbox" checked={formData.medical_history.includes("Recent surgery")} onChange={() => handleCheckboxChange("medical_history", "Recent surgery")}/> Recent surgery</label>
+                                    <label className="option-box"><input type="checkbox" checked={formData.medical_history.includes("Immunocompromised Status")} onChange={() => handleCheckboxChange("medical_history", "Immunocompromised Status")}/> Immunocompromised Status</label>
                                 </div>
                             </div>
                         </div>

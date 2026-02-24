@@ -8,6 +8,7 @@ import SignUp from './SignUp';
 import Dashboard from './Dashboard'; 
 import Newpatient from "./Newpatient";
 import TriageForm from './TriageForm';
+import ClinicalSummary from "./ClinicalSummary";
 
 // 1. This is your Landing Page component
 const LandingPage = () => (
@@ -46,6 +47,7 @@ function App() {
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/new-patient" element={<Newpatient />} />
         <Route path="/triage-form" element={<TriageForm />} />
+        <Route path="/clinical/:p_id" element={<ClinicalSummary />} />
       </Routes>
     </Router>
   );
